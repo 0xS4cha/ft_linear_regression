@@ -1,2 +1,265 @@
 # ft_linear_regression
-ft_linear_regression - Post CC - 42
+
+An introduction to machine learning, part of the 42 curriculum.
+
+This project implements a simple linear regression with a single feature, the mileage
+of a car, to predict its price. The model is trained from scratch with batch gradient
+descent. No library is used to perform the fit itself (no `numpy.polyfit` or similar).
+
+## Table of contents
+
+- [Overview](#overview)
+- [Mathematical background](#mathematical-background)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Project structure](#project-structure)
+- [Bonus features](#bonus-features)
+- [Results](#results)
+- [License](#license)
+
+## Overview
+
+The project is made of two mandatory programs and a bonus interface:
+
+| Program   | Role                                                                                   |
+| --------- | -------------------------------------------------------------------------------------- |
+| `train`   | Reads the dataset, runs gradient descent and saves `theta0` and `theta1` to disk.      |
+| `predict` | Prompts for a mileage and returns the estimated price using the saved parameters.      |
+| `gui`     | Web dashboard to visualize the data, the regression line, the cost and the precision.  |
+
+Before any training, `theta0` and `theta1` are both set to `0`, so the prediction
+program returns `0` until a model has been trained.
+
+## Mathematical background
+
+### Hypothesis
+
+The price is estimated with a linear function of the mileage:
+
+```
+estimatePrice(mileage) = theta0 + (theta1 * mileage)
+```
+
+### Training
+
+At each iteration, the two parameters are updated **simultaneously** using the formulas
+from the subject, where `m` is the number of samples in the dataset:
+
+```
+tmpTheta0 = learningRate * (1/m) * sum(estimatePrice(mileage[i]) - price[i])
+tmpTheta1 = learningRate * (1/m) * sum((estimatePrice(mileage[i]) - price[i]) * mileage[i])
+
+theta0 = theta0 - tmpTheta0
+theta1 = theta1 - tmpTheta1
+```
+
+Both temporary values are computed from the same errors before either parameter is
+modified, which guarantees the simultaneous update required by the subject.
+
+### Feature scaling
+
+Mileages are in the order of `10^5` while prices are in the order of `10^3`. Running
+gradient descent on raw values would require a tiny learning rate and a very large
+number of iterations. Mileages are therefore normalized with min-max scaling before
+training:
+
+```
+x = (mileage - min) / (max - min)
+```
+
+Once training is complete, the parameters are converted back to the original scale so
+that the saved model applies directly to raw mileages:
+
+```
+theta0 = theta0' - theta1' * min / (max - min)
+theta1 = theta1' / (max - min)
+```
+
+The prediction program therefore uses the hypothesis exactly as specified, with no
+knowledge of the normalization.
+
+### Cost function
+
+The mean squared error is tracked during training to monitor convergence:
+
+```
+J(theta) = (1 / 2m) * sum((estimatePrice(mileage[i]) - price[i])^2)
+```
+
+## Requirements
+
+- Python 3.14 or later
+- [uv](https://docs.astral.sh/uv/) for dependency management
+- GNU Make (optional, for the shortcuts below)
+
+## Installation
+
+```sh
+git clone <repository-url> ft_linear_regression
+cd ft_linear_regression
+make install
+```
+
+`make install` runs `uv sync`, which creates a virtual environment in `.venv` and
+installs the dependencies declared in `pyproject.toml`.
+
+## Usage
+
+### Make targets
+
+| Target         | Description                                              |
+| -------------- | -------------------------------------------------------- |
+| `make install` | Install the dependencies (default target).               |
+| `make train`   | Train the model with the default configuration.         |
+| `make predict` | Run the interactive prediction program.                  |
+| `make gui`     | Start the web dashboard on `http://127.0.0.1:8050`.      |
+| `make clean`   | Remove `__pycache__` directories.                        |
+| `make fclean`  | Same as `clean`, and remove the trained model and venv.  |
+| `make re`      | Full rebuild (`fclean` then `install`).                  |
+
+### Training
+
+```sh
+uv run python -m src train [options]
+```
+
+| Option                  | Description                                  | Default                 |
+| ----------------------- | -------------------------------------------- | ----------------------- |
+| `--config PATH`         | Configuration file                           | `config/default.yaml`   |
+| `--data PATH`           | Dataset CSV with `km,price` columns          | from config             |
+| `--dest PATH`           | Output file for `theta0` and `theta1`        | from config             |
+| `--learning-rate FLOAT` | Gradient descent learning rate               | from config             |
+| `--iterations INT`      | Number of gradient descent iterations        | from config             |
+
+Example:
+
+```sh
+$ make train
+theta0 = 8499.599649933163
+theta1 = -0.02144896359170181
+saved to data/model.json
+```
+
+The model is stored as JSON:
+
+```json
+{
+  "theta0": 8499.599649933163,
+  "theta1": -0.02144896359170181
+}
+```
+
+### Prediction
+
+```sh
+uv run python -m src predict [options]
+```
+
+| Option          | Description                                        | Default               |
+| --------------- | -------------------------------------------------- | --------------------- |
+| `--config PATH` | Configuration file                                 | `config/default.yaml` |
+| `--model PATH`  | Model file to load                                 | from config           |
+| `--mileage INT` | Mileage to evaluate, skips the interactive prompt  | prompt                |
+
+Without `--mileage`, the program prompts for a value. Invalid input (non-numeric,
+negative, infinite or NaN) is rejected and the prompt is shown again.
+
+```sh
+$ make predict
+Enter a mileage (km): 100000
+Estimated price: 6354.70
+```
+
+If no model file exists, both parameters default to `0` as required by the subject.
+
+### Graphical interface
+
+```sh
+uv run python -m src gui [--config PATH] [--host HOST] [--port PORT] [--debug]
+```
+
+The dashboard is served by default on `http://127.0.0.1:8050`.
+
+## Configuration
+
+Default settings live in `config/default.yaml`:
+
+```yaml
+path:
+  dataset_path: "data/data.csv"
+  export_path: "data/export/data.csv"
+  model_path: "data/model.json"
+
+training:
+  learning_rate: 0.1
+  iterations: 10000
+```
+
+Command-line options always take precedence over the configuration file. If the
+configuration file is missing, built-in defaults with the same values are used.
+
+## Project structure
+
+```
+ft_linear_regression/
+├── config/
+│   └── default.yaml        # Default paths and hyperparameters
+├── data/
+│   ├── data.csv            # Training dataset (km, price)
+│   └── model.json          # Trained parameters (generated)
+├── src/
+│   ├── __main__.py         # CLI entry point and argument parsing
+│   ├── config.py           # YAML configuration loading
+│   ├── model.py            # Hypothesis, model save and load
+│   ├── metrics.py          # Precision metrics (R², RMSE, MAE)
+│   ├── train/
+│   │   ├── index.py        # train subcommand
+│   │   └── model.py        # Dataset loading and gradient descent
+│   ├── predict/
+│   │   └── index.py        # predict subcommand
+│   └── gui/
+│       └── index.py        # Dash web dashboard
+├── Makefile
+└── pyproject.toml
+```
+
+## Bonus features
+
+All bonus items from the subject are covered by the graphical interface:
+
+- **Data distribution**: the dataset is plotted as a scatter of price against mileage.
+- **Regression line**: the fitted line `theta0 + theta1 * km` is drawn on the same graph,
+  along with the current prediction.
+- **Precision**: the model is evaluated on the dataset with three metrics:
+  - **R²** (coefficient of determination): share of the price variance explained by the model.
+  - **RMSE** (root mean squared error): typical prediction error, in price units.
+  - **MAE** (mean absolute error): average absolute prediction error, in price units.
+
+The interface also provides:
+
+- Training from the browser with a custom learning rate and number of iterations.
+- A plot of the cost `J(theta)` per iteration on a logarithmic scale, to visualize convergence.
+- Detection of divergence when the learning rate is too high.
+- Live price prediction for any mileage.
+
+## Results
+
+With the default configuration (learning rate `0.1`, `10000` iterations) on the
+provided dataset of 24 samples:
+
+| Metric   | Value       |
+| -------- | ----------- |
+| `theta0` | 8499.60     |
+| `theta1` | -0.021449   |
+| R²       | 0.7330      |
+| RMSE     | 667.57      |
+| MAE      | 557.84      |
+
+The model explains about 73% of the price variance. As expected, the price decreases
+with mileage, by roughly 21 units for every 1000 km.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.

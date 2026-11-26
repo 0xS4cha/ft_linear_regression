@@ -6,6 +6,8 @@ This project implements a simple linear regression with a single feature, the mi
 of a car, to predict its price. The model is trained from scratch with batch gradient
 descent. No library is used to perform the fit itself (no `numpy.polyfit` or similar).
 
+![Dashboard after training](docs/screenshots/dashboard.png)
+
 ## Table of contents
 
 - [Overview](#overview)
@@ -180,7 +182,15 @@ If no model file exists, both parameters default to `0` as required by the subje
 uv run python -m src gui [--config PATH] [--host HOST] [--port PORT] [--debug]
 ```
 
-The dashboard is served by default on `http://127.0.0.1:8050`.
+The dashboard is served by default on `http://127.0.0.1:8050`. It loads the saved
+model on startup, so before any training both parameters are `0` and the regression
+line lies flat on the x-axis:
+
+![Dashboard before training](docs/screenshots/dashboard-untrained.png)
+
+Pressing **Train** runs gradient descent with the chosen hyperparameters, saves the
+result to the model file and refreshes every panel. Typing a mileage in the
+**Predict** panel shows the estimated price and places it on the graph.
 
 ## Configuration
 
@@ -206,6 +216,8 @@ configuration file is missing, built-in defaults with the same values are used.
 ft_linear_regression/
 ├── config/
 │   └── default.yaml        # Default paths and hyperparameters
+├── docs/
+│   └── screenshots/        # Images used in this README
 ├── data/
 │   ├── data.csv            # Training dataset (km, price)
 │   └── model.json          # Trained parameters (generated)
@@ -229,20 +241,37 @@ ft_linear_regression/
 
 All bonus items from the subject are covered by the graphical interface:
 
-- **Data distribution**: the dataset is plotted as a scatter of price against mileage.
-- **Regression line**: the fitted line `theta0 + theta1 * km` is drawn on the same graph,
-  along with the current prediction.
-- **Precision**: the model is evaluated on the dataset with three metrics:
-  - **R²** (coefficient of determination): share of the price variance explained by the model.
-  - **RMSE** (root mean squared error): typical prediction error, in price units.
-  - **MAE** (mean absolute error): average absolute prediction error, in price units.
+### Data distribution and regression line
 
-The interface also provides:
+The dataset is plotted as a scatter of price against mileage. The fitted line
+`theta0 + theta1 * km` is drawn on the same graph, along with the current prediction.
 
-- Training from the browser with a custom learning rate and number of iterations.
-- A plot of the cost `J(theta)` per iteration on a logarithmic scale, to visualize convergence.
-- Detection of divergence when the learning rate is too high.
-- Live price prediction for any mileage.
+![Regression line over the dataset](docs/screenshots/regression.png)
+
+### Precision
+
+The model is evaluated on the dataset with three metrics, displayed next to the
+current parameters:
+
+- **R²** (coefficient of determination): share of the price variance explained by the model.
+- **RMSE** (root mean squared error): typical prediction error, in price units.
+- **MAE** (mean absolute error): average absolute prediction error, in price units.
+
+![Parameters and precision metrics](docs/screenshots/metrics.png)
+
+### Additional features
+
+The cost `J(theta)` is recorded at every iteration and plotted on a logarithmic scale,
+which makes convergence easy to check. With the default settings the cost stabilizes
+after about 1000 iterations.
+
+![Cost per iteration](docs/screenshots/cost.png)
+
+If the learning rate is too high, gradient descent diverges and the parameters
+overflow. The interface detects it, keeps the previous model and reports the error
+instead of saving invalid values.
+
+<img src="docs/screenshots/diverged.png" alt="Divergence detection" width="340">
 
 ## Results
 

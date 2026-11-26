@@ -1,21 +1,28 @@
 import argparse
 from pathlib import Path
 import sys
-from .config import load_config
+
+from .train.index import run_train
+from .predict.index import run_predict
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ft_linear_regression")
     sub = parser.add_subparsers(dest="command")
     predict = sub.add_parser("predict")
-    predict.add_argument("--data", type=Path)
-    predict.add_argument("--dest", type=Path)
+    predict.add_argument("--model", type=Path, help="theta0/theta1 file to load")
+    predict.add_argument("--mileage", type=int, help="mileage to predict the price")
     predict.add_argument("--config", type=Path, default="config/default.yaml")
 
-    train = sub.add_parser("train")
-    train.add_argument("--model", type=Path)
-    train.add_argument("--data", type=Path)
-    train.add_argument("--dest", type=Path)
-    train.add_argument("--config", type=Path, default="config/default.yaml")
+    train_parser = sub.add_parser("train")
+    train_parser.add_argument("--model", type=Path)
+    train_parser.add_argument("--data", type=Path, help="dataset CSV (km,price)")
+    train_parser.add_argument("--dest", type=Path, help="where to save theta0/theta1")
+    train_parser.add_argument("--learning-rate", type=float)
+    train_parser.add_argument("--iterations", type=int)
+    train_parser.add_argument("--config", type=Path, default="config/default.yaml")
+
+    gui = sub.add_parser("gui")
+
 
     return parser
 
@@ -25,8 +32,15 @@ def main():
     if args.command is None:
         parser.print_help()
         sys.exit(0)
-    load_config()
 
-    print(sub)
+    if args.command == "train":
+        run_train(args)
+    elif args.command == "predict":
+        run_predict(args)
+    else:
+        print(f"{args.command}: not implemented yet", file=sys.stderr)
+        sys.exit(1)
+
+
 if __name__ == "__main__":
     main()

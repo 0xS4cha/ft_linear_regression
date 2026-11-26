@@ -4,6 +4,7 @@ import sys
 
 from .train.index import run_train
 from .predict.index import run_predict
+from .gui.index import run_gui
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ft_linear_regression")
@@ -22,7 +23,10 @@ def build_parser() -> argparse.ArgumentParser:
     train_parser.add_argument("--config", type=Path, default="config/default.yaml")
 
     gui = sub.add_parser("gui")
-
+    gui.add_argument("--config", type=Path, default="config/default.yaml")
+    gui.add_argument("--host", default="127.0.0.1")
+    gui.add_argument("--port", type=int, default=8050)
+    gui.add_argument("--debug", action="store_true")
 
     return parser
 
@@ -37,6 +41,8 @@ def main():
         run_train(args)
     elif args.command == "predict":
         run_predict(args)
+    elif args.command == "gui":
+        run_gui(args)
     else:
         print(f"{args.command}: not implemented yet", file=sys.stderr)
         sys.exit(1)

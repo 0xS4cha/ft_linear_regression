@@ -13,6 +13,9 @@ train:
 predict:
 	$(PYTHON) -m src predict --config $(CONFIG)
 
+gui:
+	$(PYTHON) -m src gui --config $(CONFIG)
+
 clean:
 	find . -type d -name __pycache__ -not -path './.venv/*' -exec rm -rf {} +
 
@@ -22,4 +25,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all install train predict clean fclean re
+.PHONY: all install train predict gui clean fclean re

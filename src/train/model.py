@@ -21,8 +21,8 @@ def gradient_descent(
     prices: list[float],
     learning_rate: float,
     iterations: int,
+    history: list[float] | None = None,
 ) -> Model:
-
     m = len(mileages)
     km_min, km_max = min(mileages), max(mileages)
     km_range = (km_max - km_min) or 1.0
@@ -31,6 +31,8 @@ def gradient_descent(
     model = Model()
     for _ in range(iterations):
         errors = [model.estimate_price(x) - y for x, y in zip(xs, prices)]
+        if history is not None:
+            history.append(sum(e * e for e in errors) / (2 * m))
         tmp_theta0 = learning_rate * (1 / m) * sum(errors)
         tmp_theta1 = learning_rate * (1 / m) * sum(e * x for e, x in zip(errors, xs))
 

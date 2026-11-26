@@ -1,3 +1,8 @@
 path:
   dataset_path: "data/data.csv"
   export_path: "data/export/data.csv"
+  model_path: "data/model.json"
+
+training:
+  learning_rate: 0.1
+  iterations: 10000

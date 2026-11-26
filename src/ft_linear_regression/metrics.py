@@ -11,6 +11,12 @@ class Metrics:
     mae: float
 
 
+def cost(model: Model, mileages: list[float], prices: list[float]) -> float:
+    """J(theta) = 1/(2m) * sum((estimatePrice(x) - y)^2)"""
+    m = len(mileages)
+    return sum((model.estimate_price(x) - y) ** 2 for x, y in zip(mileages, prices)) / (2 * m)
+
+
 def compute_metrics(model: Model, mileages: list[float], prices: list[float]) -> Metrics:
     m = len(mileages)
     errors = [model.estimate_price(x) - y for x, y in zip(mileages, prices)]

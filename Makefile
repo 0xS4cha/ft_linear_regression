@@ -1,4 +1,4 @@
-PYTHON  := uv run python
+RUN     := uv run python -m ft_linear_regression
 CONFIG  := config/default.yaml
 MODEL   := data/model.json
 
@@ -8,13 +8,13 @@ install:
 	uv sync
 
 train:
-	$(PYTHON) -m src train --config $(CONFIG)
+	$(RUN) train --config $(CONFIG)
 
 predict:
-	$(PYTHON) -m src predict --config $(CONFIG)
+	$(RUN) predict --config $(CONFIG)
 
 gui:
-	$(PYTHON) -m src gui --config $(CONFIG)
+	$(RUN) gui --config $(CONFIG)
 
 clean:
 	find . -type d -name __pycache__ -not -path './.venv/*' -exec rm -rf {} +

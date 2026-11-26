@@ -1,0 +1,71 @@
+import json
+import math
+import os
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+
+@dataclass
+class TrainingMetadata:
+    """How a model was produced. Not needed to predict, only to inform the user."""
+
+    learning_rate: float
+    iterations: int
+    final_cost: float
+    dataset_path: str
+    samples: int
+    mileage_min: float
+    mileage_max: float
+    trained_at: str
+
+
+@dataclass
+class Model:
+    theta0: float = 0.0
+    theta1: float = 0.0
+    metadata: TrainingMetadata | None = None
+
+    def estimate_price(self, mileage: float) -> float:
+        return self.theta0 + (self.theta1 * mileage)
+
+    def is_finite(self) -> bool:
+        return math.isfinite(self.theta0) and math.isfinite(self.theta1)
+
+    def in_training_range(self, mileage: float) -> bool:
+        if self.metadata is None:
+            return True
+        return self.metadata.mileage_min <= mileage <= self.metadata.mileage_max
+
+    def save(self, path: str | Path) -> None:
+        if not self.is_finite():
+            raise ValueError("refusing to save a model with non-finite parameters")
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data: dict = {"theta0": self.theta0, "theta1": self.theta1}
+        if self.metadata is not None:
+            data["metadata"] = asdict(self.metadata)
+        # Write to a temporary file then rename, so an interrupted save never
+        # leaves a truncated model behind.
+        tmp = path.with_name(path.name + ".tmp")
+        with open(tmp, "w", encoding="utf-8") as file:
+            json.dump(data, file, indent=2, allow_nan=False)
+            file.write("\n")
+        os.replace(tmp, path)
+
+    @classmethod
+    def load(cls, path: str | Path) -> "Model":
+        """Load a model, or return the untrained model (0, 0) if the file is missing."""
+        path = Path(path)
+        if not path.exists():
+            return cls()
+        try:
+            with open(path, "r", encoding="utf-8") as file:
+                data = json.load(file)
+            model = cls(theta0=float(data["theta0"]), theta1=float(data["theta1"]))
+            if data.get("metadata") is not None:
+                model.metadata = TrainingMetadata(**data["metadata"])
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError, AttributeError) as error:
+            raise ValueError(f"invalid model file {path}: {error!r}") from error
+        if not model.is_finite():
+            raise ValueError(f"invalid model file {path}: non-finite parameters")
+        return model

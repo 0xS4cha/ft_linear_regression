@@ -1,0 +1,104 @@
+import argparse
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .config import load_config
+from .dataset import load_dataset
+from .metrics import cost
+from .model import Model, TrainingMetadata
+
+
+class DivergenceError(ValueError):
+    pass
+
+
+def validate_hyperparameters(learning_rate: object, iterations: object) -> None:
+    if (
+        isinstance(learning_rate, bool)
+        or not isinstance(learning_rate, (int, float))
+        or not math.isfinite(learning_rate)
+        or learning_rate <= 0
+    ):
+        raise ValueError(f"learning rate must be a finite number > 0, got {learning_rate!r}")
+    if isinstance(iterations, bool) or not isinstance(iterations, int) or iterations < 1:
+        raise ValueError(f"iterations must be an integer >= 1, got {iterations!r}")
+
+
+def gradient_descent(
+    mileages: list[float],
+    prices: list[float],
+    learning_rate: float,
+    iterations: int,
+    history: list[float] | None = None,
+) -> Model:
+    """Fit theta0/theta1 on raw mileages. Raises DivergenceError if the parameters blow up."""
+    validate_hyperparameters(learning_rate, iterations)
+    m = len(mileages)
+    km_min, km_max = min(mileages), max(mileages)
+    km_range = (km_max - km_min) or 1.0
+    xs = [(km - km_min) / km_range for km in mileages]
+
+    model = Model()
+    for i in range(iterations):
+        errors = [model.estimate_price(x) - y for x, y in zip(xs, prices)]
+        if history is not None:
+            history.append(sum(e * e for e in errors) / (2 * m))
+        tmp_theta0 = learning_rate * (1 / m) * sum(errors)
+        tmp_theta1 = learning_rate * (1 / m) * sum(e * x for e, x in zip(errors, xs))
+
+        model.theta0 -= tmp_theta0
+        model.theta1 -= tmp_theta1
+        if not model.is_finite():
+            raise DivergenceError(
+                f"gradient descent diverged at iteration {i + 1}: lower the learning rate"
+            )
+
+    return Model(
+        theta0=model.theta0 - model.theta1 * km_min / km_range,
+        theta1=model.theta1 / km_range,
+    )
+
+
+def fit(
+    mileages: list[float],
+    prices: list[float],
+    learning_rate: float,
+    iterations: int,
+    dataset_path: str | Path,
+    history: list[float] | None = None,
+) -> Model:
+    """Run gradient descent and attach the training metadata to the resulting model."""
+    model = gradient_descent(mileages, prices, learning_rate, iterations, history)
+    model.metadata = TrainingMetadata(
+        learning_rate=learning_rate,
+        iterations=iterations,
+        final_cost=cost(model, mileages, prices),
+        dataset_path=str(dataset_path),
+        samples=len(mileages),
+        mileage_min=min(mileages),
+        mileage_max=max(mileages),
+        trained_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    )
+    return model
+
+
+def _pick[T](cli_value: T | None, config_value: T) -> T:
+    return cli_value if cli_value is not None else config_value
+
+
+def run_train(args: argparse.Namespace) -> None:
+    config = load_config(args.config)
+    dataset_path = _pick(args.data, config.path.dataset_path)
+    model_path = _pick(args.dest, config.path.model_path)
+    learning_rate = _pick(args.learning_rate, config.training.learning_rate)
+    iterations = _pick(args.iterations, config.training.iterations)
+    validate_hyperparameters(learning_rate, iterations)
+
+    mileages, prices = load_dataset(dataset_path)
+    model = fit(mileages, prices, learning_rate, iterations, dataset_path)
+    model.save(model_path)
+    print(f"theta0 = {model.theta0}")
+    print(f"theta1 = {model.theta1}")
+    print(f"cost   = {model.metadata.final_cost:.2f}")
+    print(f"saved to {model_path}")

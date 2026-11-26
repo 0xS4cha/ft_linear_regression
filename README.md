@@ -104,8 +104,19 @@ cd ft_linear_regression
 make install
 ```
 
-`make install` runs `uv sync`, which creates a virtual environment in `.venv` and
-installs the dependencies declared in `pyproject.toml`.
+`make install` runs `uv sync`, which creates a virtual environment in `.venv`, installs
+the dependencies declared in `pyproject.toml` and the project itself. The three programs
+are then available as subcommands of a single `ft_linear_regression` executable:
+
+```sh
+uv run ft_linear_regression <train|predict|gui> [options]
+# equivalent to
+uv run python -m ft_linear_regression <train|predict|gui> [options]
+```
+
+Every subcommand accepts `-h` to list its options. Invalid arguments, missing or
+malformed files and invalid configuration are reported with a one-line error message
+and a non-zero exit status.
 
 ## Usage
 
@@ -124,16 +135,16 @@ installs the dependencies declared in `pyproject.toml`.
 ### Training
 
 ```sh
-uv run python -m src train [options]
+uv run ft_linear_regression train [options]
 ```
 
 | Option                  | Description                                  | Default                 |
 | ----------------------- | -------------------------------------------- | ----------------------- |
 | `--config PATH`         | Configuration file                           | `config/default.yaml`   |
 | `--data PATH`           | Dataset CSV with `km,price` columns          | from config             |
-| `--dest PATH`           | Output file for `theta0` and `theta1`        | from config             |
-| `--learning-rate FLOAT` | Gradient descent learning rate               | from config             |
-| `--iterations INT`      | Number of gradient descent iterations        | from config             |
+| `--dest PATH`           | Output model file                            | from config             |
+| `--learning-rate FLOAT` | Gradient descent learning rate, `> 0`        | from config             |
+| `--iterations INT`      | Number of gradient descent iterations, `>= 1`| from config             |
 
 Example:
 
@@ -141,32 +152,50 @@ Example:
 $ make train
 theta0 = 8499.599649933163
 theta1 = -0.02144896359170181
+cost   = 222822.62
 saved to data/model.json
 ```
 
-The model is stored as JSON:
+If gradient descent diverges (learning rate too high), training stops with an error
+and the previous model file is left untouched.
+
+The model is stored as JSON. Only `theta0` and `theta1` are used to predict; the
+`metadata` block records how the model was trained:
 
 ```json
 {
   "theta0": 8499.599649933163,
-  "theta1": -0.02144896359170181
+  "theta1": -0.02144896359170181,
+  "metadata": {
+    "learning_rate": 0.1,
+    "iterations": 10000,
+    "final_cost": 222822.62253563676,
+    "dataset_path": "data/data.csv",
+    "samples": 24,
+    "mileage_min": 22899.0,
+    "mileage_max": 240000.0,
+    "trained_at": "2026-11-26T17:37:02+00:00"
+  }
 }
 ```
+
+A file containing only `theta0` and `theta1` is also accepted.
 
 ### Prediction
 
 ```sh
-uv run python -m src predict [options]
+uv run ft_linear_regression predict [options]
 ```
 
 | Option          | Description                                        | Default               |
 | --------------- | -------------------------------------------------- | --------------------- |
 | `--config PATH` | Configuration file                                 | `config/default.yaml` |
 | `--model PATH`  | Model file to load                                 | from config           |
-| `--mileage INT` | Mileage to evaluate, skips the interactive prompt  | prompt                |
+| `--mileage KM`  | Mileage to evaluate, skips the interactive prompt  | prompt                |
 
 Without `--mileage`, the program prompts for a value. Invalid input (non-numeric,
-negative, infinite or NaN) is rejected and the prompt is shown again.
+negative, infinite or NaN) is rejected and the prompt is shown again. The same values
+are rejected by `--mileage`.
 
 ```sh
 $ make predict
@@ -174,12 +203,24 @@ Enter a mileage (km): 100000
 Estimated price: 6354.70
 ```
 
-If no model file exists, both parameters default to `0` as required by the subject.
+If no model file exists, both parameters default to `0` as required by the subject,
+and a warning is printed on stderr.
+
+When the model carries metadata, a warning is also printed if the mileage lies outside
+the range seen during training (the estimate is an extrapolation), or if the estimated
+price is negative:
+
+```sh
+$ uv run ft_linear_regression predict --mileage 500000
+warning: 500000 km is outside the training range [22899, 240000] km, the estimate is an extrapolation
+warning: negative price: the linear model is not meaningful at this mileage
+Estimated price: -2224.88
+```
 
 ### Graphical interface
 
 ```sh
-uv run python -m src gui [--config PATH] [--host HOST] [--port PORT] [--debug]
+uv run ft_linear_regression gui [--config PATH] [--host HOST] [--port PORT] [--debug]
 ```
 
 The dashboard is served by default on `http://127.0.0.1:8050`. It loads the saved
@@ -199,7 +240,6 @@ Default settings live in `config/default.yaml`:
 ```yaml
 path:
   dataset_path: "data/data.csv"
-  export_path: "data/export/data.csv"
   model_path: "data/model.json"
 
 training:
@@ -208,7 +248,9 @@ training:
 ```
 
 Command-line options always take precedence over the configuration file. If the
-configuration file is missing, built-in defaults with the same values are used.
+configuration file is missing, built-in defaults with the same values are used. Unknown
+sections or keys are rejected, so a typo such as `learning_rat` is reported instead of
+being silently ignored.
 
 ## Project structure
 
@@ -221,18 +263,15 @@ ft_linear_regression/
 ├── data/
 │   ├── data.csv            # Training dataset (km, price)
 │   └── model.json          # Trained parameters (generated)
-├── src/
-│   ├── __main__.py         # CLI entry point and argument parsing
-│   ├── config.py           # YAML configuration loading
-│   ├── model.py            # Hypothesis, model save and load
-│   ├── metrics.py          # Precision metrics (R², RMSE, MAE)
-│   ├── train/
-│   │   ├── index.py        # train subcommand
-│   │   └── model.py        # Dataset loading and gradient descent
-│   ├── predict/
-│   │   └── index.py        # predict subcommand
-│   └── gui/
-│       └── index.py        # Dash web dashboard
+├── ft_linear_regression/
+│   ├── __main__.py         # CLI entry point, argument parsing and error reporting
+│   ├── config.py           # YAML configuration loading and validation
+│   ├── dataset.py          # CSV dataset loading and validation
+│   ├── model.py            # Hypothesis, metadata, model save and load
+│   ├── metrics.py          # Cost function and precision metrics (R², RMSE, MAE)
+│   ├── train.py            # Gradient descent and train subcommand
+│   ├── predict.py          # predict subcommand
+│   └── gui.py              # Dash web dashboard (gui subcommand)
 ├── Makefile
 └── pyproject.toml
 ```

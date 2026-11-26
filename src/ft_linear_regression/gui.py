@@ -1,13 +1,13 @@
 import argparse
-import math
 
 import plotly.graph_objects as go
 from dash import Dash, Input, Output, State, dcc, html, no_update
 
-from ..config import load_config
-from ..metrics import compute_metrics
-from ..model import Model
-from ..train.model import gradient_descent, load_dataset
+from .config import load_config
+from .dataset import load_dataset
+from .metrics import compute_metrics
+from .model import Model
+from .train import fit, validate_hyperparameters
 
 ACCENT = "#2563eb"
 MUTED = "#6b7280"
@@ -118,7 +118,8 @@ def cost_figure(history: list[float]) -> go.Figure:
 
 
 def create_app(config) -> Dash:
-    mileages, prices = load_dataset(config.path.dataset_path)
+    dataset_path = config.path.dataset_path
+    mileages, prices = load_dataset(dataset_path)
     model_path = config.path.model_path
 
     app = Dash(__name__, title="ft_linear_regression")
@@ -133,13 +134,16 @@ def create_app(config) -> Dash:
         prevent_initial_call=True,
     )
     def on_train(_, lr, iterations):
-        if not lr or lr <= 0 or not iterations or iterations < 1:
-            return no_update, html.Span("Invalid parameters", style={"color": "#dc2626"})
+        # Dash number inputs may hand back 100.0 for an integer field.
+        if isinstance(iterations, float) and iterations.is_integer():
+            iterations = int(iterations)
         history: list[float] = []
-        model = gradient_descent(mileages, prices, float(lr), int(iterations), history)
-        if not (math.isfinite(model.theta0) and math.isfinite(model.theta1)):
-            return no_update, html.Span("Diverged: lower the learning rate", style={"color": "#dc2626"})
-        model.save(model_path)
+        try:
+            validate_hyperparameters(lr, iterations)
+            model = fit(mileages, prices, lr, iterations, dataset_path, history)
+            model.save(model_path)
+        except (OSError, ValueError) as error:
+            return no_update, html.Span(str(error), style={"color": "#dc2626"})
         return model_to_store(model, history), html.Span(f"Saved to {model_path}", style={"color": MUTED})
 
     @app.callback(

@@ -35,7 +35,6 @@ def mileage(raw: str) -> float:
 
 
 def run_gui(args: argparse.Namespace) -> None:
-    # Imported lazily: Dash is slow to import and only needed by this command.
     from .gui import run_gui as _run_gui
 
     _run_gui(args)

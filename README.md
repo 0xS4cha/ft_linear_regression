@@ -263,7 +263,7 @@ ft_linear_regression/
 ├── data/
 │   ├── data.csv            # Training dataset (km, price)
 │   └── model.json          # Trained parameters (generated)
-├── ft_linear_regression/
+├── src/ft_linear_regression/
 │   ├── __main__.py         # CLI entry point, argument parsing and error reporting
 │   ├── config.py           # YAML configuration loading and validation
 │   ├── dataset.py          # CSV dataset loading and validation

@@ -266,7 +266,7 @@ ft_linear_regression/
 ├── src/ft_linear_regression/
 │   ├── __main__.py         # CLI entry point, argument parsing and error reporting
 │   ├── config.py           # YAML configuration loading and validation
-│   ├── dataset.py          # CSV dataset loading and validation
+│   ├── dataset.py          # CSV dataset loading and validation (numpy arrays)
 │   ├── model.py            # Hypothesis, metadata, model save and load
 │   ├── metrics.py          # Cost function and precision metrics (R², RMSE, MAE)
 │   ├── train.py            # Gradient descent and train subcommand

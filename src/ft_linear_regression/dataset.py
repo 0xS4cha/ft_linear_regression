@@ -1,30 +1,36 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from pathlib import Path
+from numpy.typing import NDArray
 
 REQUIRED_COLUMNS = ["km", "price"]
 
+type Array = NDArray[np.float64]
 
-def load_dataset(path: str | Path) -> tuple[list[float], list[float]]:
-    df = pd.read_csv(path, encoding="utf-8")
+
+def load_dataset(path: str | Path) -> tuple[Array, Array]:
+    try:
+        df = pd.read_csv(path, encoding="utf-8")
+    except pd.errors.EmptyDataError:
+        raise ValueError(f"{path}: empty dataset") from None
+    except pd.errors.ParserError as error:
+        raise ValueError(f"{path}: malformed CSV: {error}") from None
 
     missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
     if missing:
         raise ValueError(f"{path}: missing column(s): {', '.join(missing)}")
-
     if df.empty:
         raise ValueError(f"{path}: empty dataset")
 
-    df = df[REQUIRED_COLUMNS]
-
     try:
-        df = df.astype(float)
-    except (TypeError, ValueError) as e:
-        raise ValueError(f"{path}: invalid value: {e}") from None
+        values = df[REQUIRED_COLUMNS].to_numpy(dtype=np.float64)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"{path}: invalid value: {error}") from None
 
-    bad = ~np.isfinite(df).all(axis=1)
-    if bad.any():
-        line = bad.idxmax() + 2
-        raise ValueError(f"{path}:{line}: non-finite value in {df.loc[bad.idxmax()].to_dict()}")
+    bad_rows = np.flatnonzero(~np.isfinite(values).all(axis=1))
+    if bad_rows.size:
+        row = int(bad_rows[0])
+        raise ValueError(f"{path}:{row + 2}: non-finite value in {df.iloc[row].to_dict()}")
 
-    return df["km"].tolist(), df["price"].tolist()
+    return values[:, 0], values[:, 1]

@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 from dash import Dash, Input, Output, State, dcc, html, no_update
 
 from .config import load_config
-from .dataset import load_dataset
+from .dataset import Array, load_dataset
 from .metrics import compute_metrics
 from .model import Model
 from .train import fit, validate_hyperparameters
@@ -88,11 +88,11 @@ def build_layout(config, model: Model) -> html.Div:
     )
 
 
-def fit_figure(model: Model, mileages, prices, mileage) -> go.Figure:
+def fit_figure(model: Model, mileages: Array, prices: Array, mileage: float | None) -> go.Figure:
     fig = go.Figure()
     fig.add_scatter(x=mileages, y=prices, mode="markers", name="dataset",
                     marker={"color": MUTED, "size": 8})
-    x_max = max(mileages + ([mileage] if mileage is not None else [])) * 1.05
+    x_max = max(float(mileages.max()), mileage or 0.0) * 1.05
     fig.add_scatter(x=[0, x_max], y=[model.estimate_price(0), model.estimate_price(x_max)],
                     mode="lines", name="θ0 + θ1·km", line={"color": ACCENT, "width": 2})
     if mileage is not None:

@@ -3,6 +3,9 @@ import math
 import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import overload
+
+from .dataset import Array
 
 
 @dataclass
@@ -25,7 +28,11 @@ class Model:
     theta1: float = 0.0
     metadata: TrainingMetadata | None = None
 
-    def estimate_price(self, mileage: float) -> float:
+    @overload
+    def estimate_price(self, mileage: float) -> float: ...
+    @overload
+    def estimate_price(self, mileage: Array) -> Array: ...
+    def estimate_price(self, mileage: float | Array) -> float | Array:
         return self.theta0 + (self.theta1 * mileage)
 
     def is_finite(self) -> bool:
@@ -51,13 +58,13 @@ class Model:
         os.replace(tmp, path)
 
     @classmethod
-    def load(cls, path: str | Path) -> "Model":
+    def load(cls, path: str | Path) -> Model:
         """Load a model, or return the untrained model (0, 0) if the file is missing."""
         path = Path(path)
         if not path.exists():
             return cls()
         try:
-            with open(path, "r", encoding="utf-8") as file:
+            with open(path, encoding="utf-8") as file:
                 data = json.load(file)
             model = cls(theta0=float(data["theta0"]), theta1=float(data["theta1"]))
             if data.get("metadata") is not None:

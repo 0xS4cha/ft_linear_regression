@@ -259,7 +259,8 @@ Command-line options always take precedence over the configuration file. If
 `config/default.yaml` is missing and no `--config` is given, built-in defaults with the
 same values are used; a `--config` path that does not exist is an error. Unknown
 sections or keys are rejected, so a typo such as `learning_rat` is reported instead of
-being silently ignored.
+being silently ignored, and values are type-checked (`iterations: "abc"` or
+`model_path: 42` are refused).
 
 ## Project structure
 

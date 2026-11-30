@@ -40,7 +40,21 @@ def _build_section[T](cls: type[T], name: str, raw: Any, source: Path) -> T:
             f"{source}: unknown key(s) in '{name}': {', '.join(unknown)} "
             f"(allowed: {', '.join(sorted(allowed))})"
         )
+    for f in fields(cls):
+        if f.name in raw:
+            _check_type(raw[f.name], f.type, f"{source}: '{name}.{f.name}'")
     return cls(**raw)
+
+
+def _check_type(value: Any, expected: Any, where: str) -> None:
+    if expected is float:
+        ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+    else:
+        ok = isinstance(value, expected) and not isinstance(value, bool)
+    if not ok:
+        raise ValueError(
+            f"{where} must be of type {expected.__name__}, got {type(value).__name__} {value!r}"
+        )
 
 
 def load_config(config_path: str | Path | None = None) -> Config:

@@ -46,7 +46,7 @@ def run_gui(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    common.add_argument("--config", type=Path, help=f"YAML config (default: {DEFAULT_CONFIG_PATH})")
     verbosity = common.add_mutually_exclusive_group()
     verbosity.add_argument("-v", "--verbose", action="store_true", help="show debug logs")
     verbosity.add_argument("-q", "--quiet", action="store_true", help="only show warnings and errors")

@@ -44,10 +44,15 @@ def _build_section[T](cls: type[T], name: str, raw: Any, source: Path) -> T:
 
 
 def load_config(config_path: str | Path | None = None) -> Config:
-    path = Path(config_path) if config_path else DEFAULT_CONFIG_PATH
-    if not path.exists():
-        logger.debug("no %s, using built-in defaults", path)
-        return Config()
+    if config_path is None:
+        path = DEFAULT_CONFIG_PATH
+        if not path.exists():
+            logger.debug("no %s, using built-in defaults", path)
+            return Config()
+    else:
+        path = Path(config_path)
+        if not path.is_file():
+            raise FileNotFoundError(f"config file not found: {path}")
 
     try:
         with open(path, encoding="utf-8") as file:

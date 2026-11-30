@@ -255,8 +255,9 @@ training:
   iterations: 10000
 ```
 
-Command-line options always take precedence over the configuration file. If the
-configuration file is missing, built-in defaults with the same values are used. Unknown
+Command-line options always take precedence over the configuration file. If
+`config/default.yaml` is missing and no `--config` is given, built-in defaults with the
+same values are used; a `--config` path that does not exist is an error. Unknown
 sections or keys are rejected, so a typo such as `learning_rat` is reported instead of
 being silently ignored.
 

@@ -1,27 +1,30 @@
-import csv
-import math
+import numpy as np
+import pandas as pd
 from pathlib import Path
 
-REQUIRED_COLUMNS = ("km", "price")
+REQUIRED_COLUMNS = ["km", "price"]
 
 
 def load_dataset(path: str | Path) -> tuple[list[float], list[float]]:
-    mileages: list[float] = []
-    prices: list[float] = []
-    with open(path, "r", encoding="utf-8", newline="") as file:
-        reader = csv.DictReader(file)
-        missing = [c for c in REQUIRED_COLUMNS if c not in (reader.fieldnames or [])]
-        if missing:
-            raise ValueError(f"{path}: missing column(s): {', '.join(missing)}")
-        for row in reader:
-            try:
-                km, price = float(row["km"]), float(row["price"])
-            except (TypeError, ValueError):
-                raise ValueError(f"{path}:{reader.line_num}: invalid row {row}") from None
-            if not (math.isfinite(km) and math.isfinite(price)):
-                raise ValueError(f"{path}:{reader.line_num}: non-finite value in {row}")
-            mileages.append(km)
-            prices.append(price)
-    if not mileages:
+    df = pd.read_csv(path, encoding="utf-8")
+
+    missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
+    if missing:
+        raise ValueError(f"{path}: missing column(s): {', '.join(missing)}")
+
+    if df.empty:
         raise ValueError(f"{path}: empty dataset")
-    return mileages, prices
+
+    df = df[REQUIRED_COLUMNS]
+
+    try:
+        df = df.astype(float)
+    except (TypeError, ValueError) as e:
+        raise ValueError(f"{path}: invalid value: {e}") from None
+
+    bad = ~np.isfinite(df).all(axis=1)
+    if bad.any():
+        line = bad.idxmax() + 2
+        raise ValueError(f"{path}:{line}: non-finite value in {df.loc[bad.idxmax()].to_dict()}")
+
+    return df["km"].tolist(), df["price"].tolist()

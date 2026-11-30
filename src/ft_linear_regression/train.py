@@ -2,12 +2,14 @@ import argparse
 import math
 from datetime import datetime, timezone
 from pathlib import Path
+import logging
 
 from .config import load_config
 from .dataset import load_dataset
 from .metrics import cost
 from .model import Model, TrainingMetadata
 
+logger = logging.getLogger(__name__)
 
 class DivergenceError(ValueError):
     pass
@@ -98,7 +100,7 @@ def run_train(args: argparse.Namespace) -> None:
     mileages, prices = load_dataset(dataset_path)
     model = fit(mileages, prices, learning_rate, iterations, dataset_path)
     model.save(model_path)
-    print(f"theta0 = {model.theta0}")
-    print(f"theta1 = {model.theta1}")
-    print(f"cost   = {model.metadata.final_cost:.2f}")
-    print(f"saved to {model_path}")
+    logger.info(f"theta0 = {model.theta0}")
+    logger.info(f"theta1 = {model.theta1}")
+    logger.info(f"cost   = {model.metadata.final_cost:.2f}")
+    logger.info(f"saved to {model_path}")

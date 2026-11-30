@@ -1,5 +1,6 @@
 import argparse
 import sys
+import logging
 from pathlib import Path
 
 from .config import DEFAULT_CONFIG_PATH
@@ -41,6 +42,12 @@ def run_gui(args: argparse.Namespace) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S"
+    )
+
     parser = argparse.ArgumentParser(prog="ft_linear_regression")
     sub = parser.add_subparsers(dest="command", required=True)
 

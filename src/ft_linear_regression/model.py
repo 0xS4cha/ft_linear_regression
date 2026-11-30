@@ -44,8 +44,6 @@ class Model:
         data: dict = {"theta0": self.theta0, "theta1": self.theta1}
         if self.metadata is not None:
             data["metadata"] = asdict(self.metadata)
-        # Write to a temporary file then rename, so an interrupted save never
-        # leaves a truncated model behind.
         tmp = path.with_name(path.name + ".tmp")
         with open(tmp, "w", encoding="utf-8") as file:
             json.dump(data, file, indent=2, allow_nan=False)

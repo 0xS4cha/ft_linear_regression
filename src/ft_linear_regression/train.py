@@ -43,13 +43,18 @@ def gradient_descent(
     km_min, km_max = float(mileages.min()), float(mileages.max())
     km_range = (km_max - km_min) or 1.0
     xs = (mileages - km_min) / km_range
+    log_every = max(iterations // 10, 1)
 
     model = Model()
     with np.errstate(over="ignore", invalid="ignore"):
         for i in range(iterations):
             errors = model.estimate_price(xs) - prices
-            if history is not None:
-                history.append(float(errors @ errors) / (2 * m))
+            if history is not None or (i + 1) % log_every == 0:
+                current_cost = float(errors @ errors) / (2 * m)
+                if history is not None:
+                    history.append(current_cost)
+                if (i + 1) % log_every == 0:
+                    logger.debug("iteration %d/%d: cost = %.2f", i + 1, iterations, current_cost)
             tmp_theta0 = learning_rate * errors.mean()
             tmp_theta1 = learning_rate * float(errors @ xs) / m
 
@@ -102,9 +107,12 @@ def run_train(args: argparse.Namespace) -> None:
     validate_hyperparameters(learning_rate, iterations)
 
     mileages, prices = load_dataset(dataset_path)
+    logger.info("loaded %d samples from %s", len(mileages), dataset_path)
+    logger.info("training: learning rate = %g, iterations = %d", learning_rate, iterations)
     model = fit(mileages, prices, learning_rate, iterations, dataset_path)
     model.save(model_path)
-    logger.info(f"theta0 = {model.theta0}")
-    logger.info(f"theta1 = {model.theta1}")
-    logger.info(f"cost   = {model.metadata.final_cost:.2f}")
-    logger.info(f"saved to {model_path}")
+    assert model.metadata is not None
+    logger.info("theta0 = %.6f", model.theta0)
+    logger.info("theta1 = %.6f", model.theta1)
+    logger.info("cost   = %.2f", model.metadata.final_cost)
+    logger.info("model saved to %s", model_path)

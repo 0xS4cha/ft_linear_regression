@@ -1,11 +1,14 @@
 import argparse
-import sys
 import logging
+import sys
 from pathlib import Path
 
 from .config import DEFAULT_CONFIG_PATH
+from .log import setup_logging
 from .predict import parse_mileage, run_predict
 from .train import run_train
+
+logger = logging.getLogger("ft_linear_regression.cli")
 
 
 def positive_float(raw: str) -> float:
@@ -42,31 +45,28 @@ def run_gui(args: argparse.Namespace) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S"
-    )
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    verbosity = common.add_mutually_exclusive_group()
+    verbosity.add_argument("-v", "--verbose", action="store_true", help="show debug logs")
+    verbosity.add_argument("-q", "--quiet", action="store_true", help="only show warnings and errors")
 
     parser = argparse.ArgumentParser(prog="ft_linear_regression")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    train = sub.add_parser("train", help="fit theta0/theta1 with gradient descent")
-    train.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    train = sub.add_parser("train", parents=[common], help="fit theta0/theta1 with gradient descent")
     train.add_argument("--data", type=Path, help="dataset CSV (km,price)")
     train.add_argument("--dest", type=Path, help="where to save the model")
     train.add_argument("--learning-rate", type=positive_float)
     train.add_argument("--iterations", type=positive_int)
     train.set_defaults(func=run_train)
 
-    predict = sub.add_parser("predict", help="estimate the price for a mileage")
-    predict.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    predict = sub.add_parser("predict", parents=[common], help="estimate the price for a mileage")
     predict.add_argument("--model", type=Path, help="model file to load")
     predict.add_argument("--mileage", type=mileage, help="skip the interactive prompt")
     predict.set_defaults(func=run_predict)
 
-    gui = sub.add_parser("gui", help="start the web dashboard")
-    gui.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    gui = sub.add_parser("gui", parents=[common], help="start the web dashboard")
     gui.add_argument("--host", default="127.0.0.1")
     gui.add_argument("--port", type=int, default=8050)
     gui.add_argument("--debug", action="store_true")
@@ -78,10 +78,13 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
+    level = logging.DEBUG if args.verbose else logging.WARNING if args.quiet else logging.INFO
+    setup_logging(level)
     try:
         args.func(args)
     except (OSError, ValueError) as error:
-        print(f"{parser.prog}: error: {error}", file=sys.stderr)
+        logger.error("%s", error)
+        logger.debug("traceback:", exc_info=True)
         sys.exit(1)
     except KeyboardInterrupt:
         sys.exit(130)

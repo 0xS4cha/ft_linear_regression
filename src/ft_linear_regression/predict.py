@@ -1,10 +1,13 @@
 import argparse
+import logging
 import math
 import sys
 from pathlib import Path
 
 from .config import load_config
 from .model import Model
+
+logger = logging.getLogger(__name__)
 
 
 def parse_mileage(raw: str) -> float:
@@ -28,11 +31,7 @@ def read_mileage() -> float:
         try:
             return parse_mileage(raw)
         except ValueError as error:
-            print(error, file=sys.stderr)
-
-
-def warn(message: str) -> None:
-    print(f"warning: {message}", file=sys.stderr)
+            logger.error("%s", error)
 
 
 def run_predict(args: argparse.Namespace) -> None:
@@ -40,17 +39,17 @@ def run_predict(args: argparse.Namespace) -> None:
     model_path = Path(args.model or config.path.model_path)
 
     if not model_path.exists():
-        warn(f"no model found at {model_path}, using theta0 = theta1 = 0 (run train first)")
+        logger.warning("no model found at %s, using theta0 = theta1 = 0 (run train first)", model_path)
     model = Model.load(model_path)
     mileage = args.mileage if args.mileage is not None else read_mileage()
     price = model.estimate_price(mileage)
-    print(f"Estimated price: {price:.2f}")
+    print(f"Estimated price: {price:.2f}", flush=True)
 
     meta = model.metadata
     if meta is not None and not model.in_training_range(mileage):
-        warn(
-            f"{mileage:g} km is outside the training range "
-            f"[{meta.mileage_min:g}, {meta.mileage_max:g}] km, the estimate is an extrapolation"
+        logger.warning(
+            "%g km is outside the training range [%g, %g] km, the estimate is an extrapolation",
+            mileage, meta.mileage_min, meta.mileage_max,
         )
     if price < 0:
-        warn("negative price: the linear model is not meaningful at this mileage")
+        logger.warning("negative price: the linear model is not meaningful at this mileage")

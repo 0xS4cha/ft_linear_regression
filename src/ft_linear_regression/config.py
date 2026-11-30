@@ -1,8 +1,11 @@
+import logging
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_CONFIG_PATH = Path("config/default.yaml")
 
@@ -43,10 +46,11 @@ def _build_section[T](cls: type[T], name: str, raw: Any, source: Path) -> T:
 def load_config(config_path: str | Path | None = None) -> Config:
     path = Path(config_path) if config_path else DEFAULT_CONFIG_PATH
     if not path.exists():
+        logger.debug("no %s, using built-in defaults", path)
         return Config()
 
     try:
-        with open(path, "r", encoding="utf-8") as file:
+        with open(path, encoding="utf-8") as file:
             raw = yaml.safe_load(file) or {}
     except yaml.YAMLError as error:
         raise ValueError(f"{path}: invalid YAML: {error}") from error
@@ -57,6 +61,7 @@ def load_config(config_path: str | Path | None = None) -> Config:
     if unknown:
         raise ValueError(f"{path}: unknown section(s): {', '.join(unknown)}")
 
+    logger.debug("loaded config from %s", path)
     return Config(
         path=_build_section(PathConfig, "path", raw.get("path"), path),
         training=_build_section(TrainingConfig, "training", raw.get("training"), path),

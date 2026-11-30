@@ -1,4 +1,5 @@
 import argparse
+import logging
 
 import plotly.graph_objects as go
 from dash import Dash, Input, Output, State, dcc, html, no_update
@@ -8,6 +9,8 @@ from .dataset import Array, load_dataset
 from .metrics import compute_metrics
 from .model import Model
 from .train import fit, validate_hyperparameters
+
+logger = logging.getLogger(__name__)
 
 ACCENT = "#2563eb"
 MUTED = "#6b7280"
@@ -122,6 +125,8 @@ def create_app(config) -> Dash:
     mileages, prices = load_dataset(dataset_path)
     model_path = config.path.model_path
 
+    logger.info("loaded %d samples from %s", len(mileages), dataset_path)
+
     app = Dash(__name__, title="ft_linear_regression")
     app.layout = build_layout(config, Model.load(model_path))
 
@@ -142,7 +147,9 @@ def create_app(config) -> Dash:
             validate_hyperparameters(lr, iterations)
             model = fit(mileages, prices, lr, iterations, dataset_path, history)
             model.save(model_path)
+            logger.info("trained (lr=%g, iterations=%d), model saved to %s", lr, iterations, model_path)
         except (OSError, ValueError) as error:
+            logger.error("training failed: %s", error)
             return no_update, html.Span(str(error), style={"color": "#dc2626"})
         return model_to_store(model, history), html.Span(f"Saved to {model_path}", style={"color": MUTED})
 
@@ -176,4 +183,5 @@ def create_app(config) -> Dash:
 def run_gui(args: argparse.Namespace) -> None:
     config = load_config(args.config)
     app = create_app(config)
+    logger.info("dashboard on http://%s:%d", args.host, args.port)
     app.run(host=args.host, port=args.port, debug=args.debug)

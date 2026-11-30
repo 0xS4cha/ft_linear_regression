@@ -114,9 +114,19 @@ uv run ft_linear_regression <train|predict|gui> [options]
 uv run python -m ft_linear_regression <train|predict|gui> [options]
 ```
 
-Every subcommand accepts `-h` to list its options. Invalid arguments, missing or
-malformed files and invalid configuration are reported with a one-line error message
-and a non-zero exit status.
+Every subcommand accepts `-h` to list its options, plus these common ones:
+
+| Option          | Description                                         |
+| --------------- | --------------------------------------------------- |
+| `--config PATH` | Configuration file (default `config/default.yaml`)  |
+| `-v, --verbose` | Show debug logs (config loading, cost every 10% of training) |
+| `-q, --quiet`   | Only show warnings and errors                       |
+
+Logs go to stderr as `HH:MM:SS LEVEL module message`, colored when stderr is a
+terminal (set `NO_COLOR=1` to disable, `FORCE_COLOR=1` to force). Results such as the
+estimated price go to stdout. Invalid arguments, missing or malformed files and invalid
+configuration are reported with a one-line error and a non-zero exit status; add `-v`
+to also get the traceback.
 
 ## Usage
 
@@ -140,7 +150,6 @@ uv run ft_linear_regression train [options]
 
 | Option                  | Description                                  | Default                 |
 | ----------------------- | -------------------------------------------- | ----------------------- |
-| `--config PATH`         | Configuration file                           | `config/default.yaml`   |
 | `--data PATH`           | Dataset CSV with `km,price` columns          | from config             |
 | `--dest PATH`           | Output model file                            | from config             |
 | `--learning-rate FLOAT` | Gradient descent learning rate, `> 0`        | from config             |
@@ -189,7 +198,6 @@ uv run ft_linear_regression predict [options]
 
 | Option          | Description                                        | Default               |
 | --------------- | -------------------------------------------------- | --------------------- |
-| `--config PATH` | Configuration file                                 | `config/default.yaml` |
 | `--model PATH`  | Model file to load                                 | from config           |
 | `--mileage KM`  | Mileage to evaluate, skips the interactive prompt  | prompt                |
 
@@ -204,7 +212,7 @@ Estimated price: 6354.70
 ```
 
 If no model file exists, both parameters default to `0` as required by the subject,
-and a warning is printed on stderr.
+and a warning is logged.
 
 When the model carries metadata, a warning is also printed if the mileage lies outside
 the range seen during training (the estimate is an extrapolation), or if the estimated
@@ -212,15 +220,15 @@ price is negative:
 
 ```sh
 $ uv run ft_linear_regression predict --mileage 500000
-warning: 500000 km is outside the training range [22899, 240000] km, the estimate is an extrapolation
-warning: negative price: the linear model is not meaningful at this mileage
 Estimated price: -2224.88
+22:07:16 WARN  predict  500000 km is outside the training range [22899, 240000] km, the estimate is an extrapolation
+22:07:16 WARN  predict  negative price: the linear model is not meaningful at this mileage
 ```
 
 ### Graphical interface
 
 ```sh
-uv run ft_linear_regression gui [--config PATH] [--host HOST] [--port PORT] [--debug]
+uv run ft_linear_regression gui [--config PATH] [-v | -q] [--host HOST] [--port PORT] [--debug]
 ```
 
 The dashboard is served by default on `http://127.0.0.1:8050`. It loads the saved
@@ -266,6 +274,7 @@ ft_linear_regression/
 ├── src/ft_linear_regression/
 │   ├── __main__.py         # CLI entry point, argument parsing and error reporting
 │   ├── config.py           # YAML configuration loading and validation
+│   ├── log.py              # Colored log formatter and logging setup
 │   ├── dataset.py          # CSV dataset loading and validation (numpy arrays)
 │   ├── model.py            # Hypothesis, metadata, model save and load
 │   ├── metrics.py          # Cost function and precision metrics (R², RMSE, MAE)

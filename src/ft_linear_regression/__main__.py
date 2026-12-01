@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from .config import DEFAULT_CONFIG_PATH
+from .evaluate import run_evaluate
 from .log import setup_logging
 from .predict import parse_mileage, run_predict
 from .train import run_train
@@ -65,6 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
     predict.add_argument("--model", type=Path, help="model file to load")
     predict.add_argument("--mileage", type=mileage, help="skip the interactive prompt")
     predict.set_defaults(func=run_predict)
+
+    evaluate = sub.add_parser("evaluate", parents=[common], help="compute the precision of the model")
+    evaluate.add_argument("--data", type=Path, help="dataset CSV (km,price)")
+    evaluate.add_argument("--model", type=Path, help="model file to load")
+    evaluate.set_defaults(func=run_evaluate)
 
     gui = sub.add_parser("gui", parents=[common], help="start the web dashboard")
     gui.add_argument("--host", default="127.0.0.1")

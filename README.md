@@ -105,13 +105,13 @@ make install
 ```
 
 `make install` runs `uv sync`, which creates a virtual environment in `.venv`, installs
-the dependencies declared in `pyproject.toml` and the project itself. The three programs
+the dependencies declared in `pyproject.toml` and the project itself. The programs
 are then available as subcommands of a single `ft_linear_regression` executable:
 
 ```sh
-uv run ft_linear_regression <train|predict|gui> [options]
+uv run ft_linear_regression <train|predict|evaluate|gui> [options]
 # equivalent to
-uv run python -m ft_linear_regression <train|predict|gui> [options]
+uv run python -m ft_linear_regression <train|predict|evaluate|gui> [options]
 ```
 
 Every subcommand accepts `-h` to list its options, plus these common ones:
@@ -137,6 +137,7 @@ to also get the traceback.
 | `make install` | Install the dependencies (default target).               |
 | `make train`   | Train the model with the default configuration.         |
 | `make predict` | Run the interactive prediction program.                  |
+| `make evaluate`| Compute the precision of the trained model.              |
 | `make gui`     | Start the web dashboard on `http://127.0.0.1:8050`.      |
 | `make clean`   | Remove `__pycache__` directories.                        |
 | `make fclean`  | Same as `clean`, and remove the trained model and venv.  |
@@ -225,6 +226,33 @@ Estimated price: -2224.88
 22:07:16 WARN  predict  negative price: the linear model is not meaningful at this mileage
 ```
 
+### Evaluation
+
+```sh
+uv run ft_linear_regression evaluate [options]
+```
+
+| Option         | Description                       | Default     |
+| -------------- | --------------------------------- | ----------- |
+| `--data PATH`  | Dataset CSV to evaluate against   | from config |
+| `--model PATH` | Model file to load                | from config |
+
+Loads the saved model and prints its precision on the dataset (see
+[Precision](#precision) for the meaning of each metric):
+
+```sh
+$ make evaluate
+theta0 : 8499.599650
+theta1 : -0.021449
+cost   : 222822.62
+R²     : 0.7330
+RMSE   : 667.57
+MAE    : 557.84
+```
+
+Without a model file, the untrained model (`0`, `0`) is evaluated and a warning is
+logged.
+
 ### Graphical interface
 
 ```sh
@@ -282,6 +310,7 @@ ft_linear_regression/
 │   ├── metrics.py          # Cost function and precision metrics (R², RMSE, MAE)
 │   ├── train.py            # Gradient descent and train subcommand
 │   ├── predict.py          # predict subcommand
+│   ├── evaluate.py         # evaluate subcommand (precision metrics)
 │   └── gui.py              # Dash web dashboard (gui subcommand)
 ├── Makefile
 └── pyproject.toml
@@ -289,7 +318,8 @@ ft_linear_regression/
 
 ## Bonus features
 
-All bonus items from the subject are covered by the graphical interface:
+All bonus items from the subject are covered by the graphical interface, and the
+precision is also available from the command line with `make evaluate`:
 
 ### Data distribution and regression line
 
@@ -300,8 +330,8 @@ The dataset is plotted as a scatter of price against mileage. The fitted line
 
 ### Precision
 
-The model is evaluated on the dataset with three metrics, displayed next to the
-current parameters:
+The model is evaluated on the dataset with three metrics, printed by the `evaluate`
+subcommand and displayed in the dashboard next to the current parameters:
 
 - **R²** (coefficient of determination): share of the price variance explained by the model.
 - **RMSE** (root mean squared error): typical prediction error, in price units.

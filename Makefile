@@ -13,6 +13,9 @@ train:
 predict:
 	$(RUN) predict --config $(CONFIG)
 
+evaluate:
+	$(RUN) evaluate --config $(CONFIG)
+
 gui:
 	$(RUN) gui --config $(CONFIG)
 
@@ -25,4 +28,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all install train predict gui clean fclean re
+.PHONY: all install train predict evaluate gui clean fclean re

@@ -13,6 +13,7 @@ logger = logging.getLogger("ft_linear_regression.cli")
 
 
 def positive_float(raw: str) -> float:
+    """Argparse type: parse a finite float strictly greater than 0."""
     try:
         value = float(raw)
     except ValueError:
@@ -23,6 +24,7 @@ def positive_float(raw: str) -> float:
 
 
 def positive_int(raw: str) -> int:
+    """Argparse type: parse an integer greater than or equal to 1."""
     try:
         value = int(raw)
     except ValueError:
@@ -33,6 +35,7 @@ def positive_int(raw: str) -> int:
 
 
 def mileage(raw: str) -> float:
+    """Argparse type: parse a mileage with parse_mileage, reporting errors to argparse."""
     try:
         return parse_mileage(raw)
     except ValueError as error:
@@ -40,12 +43,14 @@ def mileage(raw: str) -> float:
 
 
 def run_gui(args: argparse.Namespace) -> None:
+    """Start the dashboard, importing the GUI lazily so Dash is only loaded when needed."""
     from .gui import run_gui as _run_gui
 
     _run_gui(args)
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build the CLI parser with the train, predict, evaluate and gui subcommands."""
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--config", type=Path, help=f"YAML config (default: {DEFAULT_CONFIG_PATH})")
     verbosity = common.add_mutually_exclusive_group()
@@ -82,6 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    """CLI entry point: parse arguments, set up logging and run the chosen subcommand."""
     parser = build_parser()
     args = parser.parse_args()
     level = logging.DEBUG if args.verbose else logging.WARNING if args.quiet else logging.INFO

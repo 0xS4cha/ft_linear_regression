@@ -24,6 +24,8 @@ class TrainingMetadata:
 
 @dataclass
 class Model:
+    """Linear model price = theta0 + theta1 * mileage, with optional training metadata."""
+
     theta0: float = 0.0
     theta1: float = 0.0
     metadata: TrainingMetadata | None = None
@@ -33,17 +35,24 @@ class Model:
     @overload
     def estimate_price(self, mileage: Array) -> Array: ...
     def estimate_price(self, mileage: float | Array) -> float | Array:
+        """Return theta0 + theta1 * mileage, for a scalar or element-wise for an array."""
         return self.theta0 + (self.theta1 * mileage)
 
     def is_finite(self) -> bool:
+        """Tell whether both parameters are finite numbers."""
         return math.isfinite(self.theta0) and math.isfinite(self.theta1)
 
     def in_training_range(self, mileage: float) -> bool:
+        """Tell whether mileage lies within the training data range (always true without metadata)."""
         if self.metadata is None:
             return True
         return self.metadata.mileage_min <= mileage <= self.metadata.mileage_max
 
     def save(self, path: str | Path) -> None:
+        """Write the model as JSON to path atomically.
+
+        Raises ValueError if the parameters are not finite.
+        """
         if not self.is_finite():
             raise ValueError("refusing to save a model with non-finite parameters")
         path = Path(path)

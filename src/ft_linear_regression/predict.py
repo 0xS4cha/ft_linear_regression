@@ -22,6 +22,7 @@ def parse_mileage(raw: str) -> float:
 
 
 def read_mileage() -> float:
+    """Prompt for a mileage until a valid one is entered; exit on EOF or Ctrl-C."""
     while True:
         try:
             raw = input("Enter a mileage (km): ").strip()
@@ -35,6 +36,7 @@ def read_mileage() -> float:
 
 
 def run_predict(args: argparse.Namespace) -> None:
+    """Run the predict subcommand: print the estimated price for a mileage and warn on extrapolation."""
     config = load_config(args.config)
     model_path = Path(args.model or config.path.model_path)
 

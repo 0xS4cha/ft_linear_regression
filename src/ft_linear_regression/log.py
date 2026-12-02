@@ -18,6 +18,7 @@ LEVEL_STYLES = {
 
 
 def _supports_color(stream: TextIO) -> bool:
+    """Tell whether stream should get ANSI colors, honouring NO_COLOR and FORCE_COLOR."""
     if os.environ.get("NO_COLOR"):
         return False
     if os.environ.get("FORCE_COLOR"):
@@ -26,14 +27,19 @@ def _supports_color(stream: TextIO) -> bool:
 
 
 class PrettyFormatter(logging.Formatter):
+    """Log formatter printing 'time LEVEL name message', optionally colored."""
+
     def __init__(self, color: bool) -> None:
+        """Create the formatter, emitting ANSI colors only if color is true."""
         super().__init__()
         self.color = color
 
     def _paint(self, text: str, style: str) -> str:
+        """Wrap text in the given ANSI style if colors are enabled."""
         return f"{style}{text}{RESET}" if self.color else text
 
     def format(self, record: logging.LogRecord) -> str:
+        """Format a log record, coloring the level and warning/error messages."""
         label, style = LEVEL_STYLES.get(record.levelno, (record.levelname, ""))
         time = self._paint(self.formatTime(record, "%H:%M:%S"), DIM)
         level = self._paint(f"{label:<5}", BOLD + style)
@@ -49,6 +55,7 @@ class PrettyFormatter(logging.Formatter):
 
 
 def setup_logging(level: int = logging.INFO, stream: TextIO = sys.stderr) -> None:
+    """Route all logs to stream at the given level, replacing existing handlers."""
     handler = logging.StreamHandler(stream)
     handler.setFormatter(PrettyFormatter(color=_supports_color(stream)))
     root = logging.getLogger()

@@ -10,6 +10,10 @@ type Array = NDArray[np.float64]
 
 
 def load_dataset(path: str | Path) -> tuple[Array, Array]:
+    """Load a km,price CSV and return (mileages, prices) as float arrays.
+
+    Raises ValueError if the file is empty, malformed, misses a column or holds non-finite values.
+    """
     try:
         df = pd.read_csv(path, encoding="utf-8")
     except pd.errors.EmptyDataError:

@@ -15,10 +15,11 @@ logger = logging.getLogger(__name__)
 
 
 class DivergenceError(ValueError):
-    pass
+    """Raised when gradient descent produces non-finite parameters."""
 
 
 def validate_hyperparameters(learning_rate: object, iterations: object) -> None:
+    """Raise ValueError unless learning_rate is a finite number > 0 and iterations an int >= 1."""
     if (
         isinstance(learning_rate, bool)
         or not isinstance(learning_rate, (int, float))
@@ -95,10 +96,12 @@ def fit(
 
 
 def _pick[T](cli_value: T | None, config_value: T) -> T:
+    """Return the CLI value if it was given, else the config value."""
     return cli_value if cli_value is not None else config_value
 
 
 def run_train(args: argparse.Namespace) -> None:
+    """Run the train subcommand: fit the model on the dataset and save it."""
     config = load_config(args.config)
     dataset_path = _pick(args.data, config.path.dataset_path)
     model_path = _pick(args.dest, config.path.model_path)

@@ -12,23 +12,33 @@ DEFAULT_CONFIG_PATH = Path("config/default.yaml")
 
 @dataclass
 class PathConfig:
+    """File locations for the dataset and the trained model."""
+
     dataset_path: str = "data/data.csv"
     model_path: str = "data/model.json"
 
 
 @dataclass
 class TrainingConfig:
+    """Gradient descent hyperparameters."""
+
     learning_rate: float = 0.1
     iterations: int = 10000
 
 
 @dataclass
 class Config:
+    """Full application configuration, as loaded from the YAML file."""
+
     path: PathConfig = field(default_factory=PathConfig)
     training: TrainingConfig = field(default_factory=TrainingConfig)
 
 
 def _build_section[T](cls: type[T], name: str, raw: Any, source: Path) -> T:
+    """Build a config section dataclass from its raw YAML mapping.
+
+    Raises ValueError on a non-mapping section, unknown keys or wrongly typed values.
+    """
     if raw is None:
         return cls()
     if not isinstance(raw, dict):
@@ -47,6 +57,7 @@ def _build_section[T](cls: type[T], name: str, raw: Any, source: Path) -> T:
 
 
 def _check_type(value: Any, expected: Any, where: str) -> None:
+    """Raise ValueError if value is not of the expected type (ints are accepted as floats, bools never)."""
     if expected is float:
         ok = isinstance(value, (int, float)) and not isinstance(value, bool)
     else:
@@ -58,6 +69,11 @@ def _check_type(value: Any, expected: Any, where: str) -> None:
 
 
 def load_config(config_path: str | Path | None = None) -> Config:
+    """Load the YAML config at config_path, or the default one if it exists.
+
+    Falls back to built-in defaults when no path is given and the default file is missing.
+    Raises FileNotFoundError if an explicit path does not exist, ValueError if the file is invalid.
+    """
     if config_path is None:
         path = DEFAULT_CONFIG_PATH
         if not path.exists():

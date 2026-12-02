@@ -26,10 +26,12 @@ INPUT = {"width": "100%", "padding": "6px 8px", "boxSizing": "border-box"}
 
 
 def model_to_store(model: Model, history: list[float] | None = None) -> dict:
+    """Serialize a model and its cost history for the dcc.Store component."""
     return {"theta0": model.theta0, "theta1": model.theta1, "history": history or []}
 
 
 def stat(label: str, value: str) -> html.Div:
+    """Render a labelled value for the stats bar."""
     return html.Div(
         [html.Span(label, style=LABEL), html.Div(value, style={"fontSize": "18px", "fontWeight": 600})],
         style={"flex": 1},
@@ -37,6 +39,7 @@ def stat(label: str, value: str) -> html.Div:
 
 
 def build_layout(config, model: Model) -> html.Div:
+    """Build the dashboard layout: training and prediction sidebar, stats and graphs."""
     sidebar = html.Div(
         [
             html.Div(
@@ -92,6 +95,7 @@ def build_layout(config, model: Model) -> html.Div:
 
 
 def fit_figure(model: Model, mileages: Array, prices: Array, mileage: float | None) -> go.Figure:
+    """Plot the dataset, the regression line and, if given, the predicted point for mileage."""
     fig = go.Figure()
     fig.add_scatter(x=mileages, y=prices, mode="markers", name="dataset",
                     marker={"color": MUTED, "size": 8})
@@ -108,6 +112,7 @@ def fit_figure(model: Model, mileages: Array, prices: Array, mileage: float | No
 
 
 def cost_figure(history: list[float]) -> go.Figure:
+    """Plot the cost J(theta) per gradient descent iteration on a log scale."""
     fig = go.Figure()
     if history:
         fig.add_scatter(y=history, mode="lines", line={"color": ACCENT})
@@ -121,6 +126,7 @@ def cost_figure(history: list[float]) -> go.Figure:
 
 
 def create_app(config) -> Dash:
+    """Create the Dash app with its layout and callbacks, bound to the configured dataset and model."""
     dataset_path = config.path.dataset_path
     mileages, prices = load_dataset(dataset_path)
     model_path = config.path.model_path
@@ -140,6 +146,7 @@ def create_app(config) -> Dash:
     )
     def on_train(_, lr, iterations):
         # Dash number inputs may hand back 100.0 for an integer field.
+        """Train a model with the submitted hyperparameters, save it and update the store."""
         if isinstance(iterations, float) and iterations.is_integer():
             iterations = int(iterations)
         history: list[float] = []
@@ -162,6 +169,7 @@ def create_app(config) -> Dash:
         Input("mileage", "value"),
     )
     def render(store, mileage):
+        """Refresh the graphs, stats and prediction from the stored model and entered mileage."""
         model = Model(store["theta0"], store["theta1"])
         metrics = compute_metrics(model, mileages, prices)
         stats = [
@@ -181,6 +189,7 @@ def create_app(config) -> Dash:
 
 
 def run_gui(args: argparse.Namespace) -> None:
+    """Run the gui subcommand: start the dashboard web server."""
     config = load_config(args.config)
     app = create_app(config)
     logger.info("dashboard on http://%s:%d", args.host, args.port)

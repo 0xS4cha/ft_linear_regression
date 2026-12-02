@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def run_evaluate(args: argparse.Namespace) -> None:
+    """Run the evaluate subcommand: print the model parameters and its precision on the dataset."""
     config = load_config(args.config)
     dataset_path = args.data or config.path.dataset_path
     model_path = Path(args.model or config.path.model_path)
